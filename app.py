@@ -5,6 +5,7 @@ from threading import Lock
 from flask import Flask, jsonify, request, send_from_directory
 
 from add import add_todo
+from delete import delete_todo
 from read import find_todos
 from update_todo import update_todo
 
@@ -84,13 +85,12 @@ def update_todo_api(todo_id):
 
 
 @app.delete("/api/todos/<int:todo_id>")
-def delete_todo(todo_id):
+def delete_todo_api(todo_id):
     with lock:
         todos = load_todos()
-        todo = find_todo(todos, todo_id)
-        if todo is None:
+        # 삭제는 delete.py가 처리한다. 그 번호가 없으면 False를 돌려준다.
+        if not delete_todo(todos, todo_id):
             return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
-        todos.remove(todo)
         save_todos(todos)
         return "", 204
 
