@@ -167,7 +167,7 @@ function buildEditForm(todo) {
   return editForm;
 }
 
-// 수정은 서버의 update_todo.py(update_todo)가 처리한다.
+// 수정은 서버의 update.py(update_todo)가 처리한다.
 async function saveTodo(id, changes) {
   const updated = await api(`/api/todos/${id}`, {
     method: "PATCH",
