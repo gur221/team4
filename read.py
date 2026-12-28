@@ -13,7 +13,7 @@ def find_todos(todos, keyword="", status="all"):
             continue
 
         # 제목과 내용을 합친 글에 검색 단어가 모두 있으면 보여준다.
-        text = (todo["title"] + "\n" + todo["description"]).lower()
+        text = (todo["title"] + "\n" + (todo.get("description") or "")).lower()
         if all(word in text for word in words):
             result.append(todo)
 
