@@ -33,8 +33,7 @@ function showError(msg) {
 
 function isOverdue(todo) {
   if (!todo.deadline || todo.completed) return false;
-  const today = new Date().toISOString().slice(0, 10);
-  return todo.deadline < today;
+  return todo.deadline < toDateText(new Date());
 }
 
 // 검색과 필터는 서버의 read.py(find_todos)가 처리하고, 여기서는 결과만 그린다.
@@ -44,8 +43,15 @@ async function render() {
   const visible = await api(`/api/todos?${params}`);
   if (current !== renderCount) return; // 더 최근 검색이 있으면 늦게 온 결과는 버린다.
 
+  // 달력 보기에서는 달력을 그리고, 목록에는 고른 날짜의 할 일만 보여준다.
+  let shown = visible;
+  if (isCalendarView) {
+    drawCalendar(visible);
+    shown = visible.filter((t) => t.deadline === selectedDate);
+  }
+
   listEl.innerHTML = "";
-  for (const todo of visible) {
+  for (const todo of shown) {
     const li = document.createElement("li");
     li.className = "todo" + (todo.completed ? " done" : "");
 
@@ -99,9 +105,11 @@ async function render() {
     listEl.appendChild(li);
   }
 
-  emptyEl.hidden = visible.length > 0;
+  emptyEl.hidden = shown.length > 0;
   emptyEl.textContent =
-    todos.length === 0 ? "할 일이 없습니다." : "조건에 맞는 할 일이 없습니다.";
+    todos.length === 0 || isCalendarView
+      ? "할 일이 없습니다."
+      : "조건에 맞는 할 일이 없습니다.";
   const remaining = todos.filter((t) => !t.completed).length;
   summaryEl.textContent = `남은 할 일 ${remaining}개 / 전체 ${todos.length}개`;
 }
