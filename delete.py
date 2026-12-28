@@ -1,40 +1,12 @@
+from todo_utils import find_todo
+
+
 def delete_todo(todos, todo_id):
+    """번호로 할 일을 찾아 지우고, 지운 할 일을 돌려준다.
 
-    for index, todo in enumerate(todos):
-        if todo["id"] == todo_id:
-            del todos[index]
-            return True
-
-    return False
-
-if __name__ == "__main__":
-    todos = [
-        {
-            "id": 1,
-            "title": "과제 제출",
-            "description": "파이썬 과제",
-            "deadline": "2026-12-30",
-            "completed": False
-        },
-        {
-            "id": 2,
-            "title": "장보기",
-            "description": "우유, 계란",
-            "deadline": "2026-12-31",
-            "completed": True
-        }
-    ]
-
-    print(todos)
-
-    try:
-        todo_id = int(input("삭제할 번호: "))
-    except ValueError:
-        print("번호는 숫자로 입력해주세요.")
-    else:
-        if delete_todo(todos, todo_id):
-            print("삭제 완료")
-        else:
-            print("해당 번호의 할 일이 없습니다.")
-
-    print(todos)
+    그 번호가 없으면 None을 돌려준다.
+    """
+    todo = find_todo(todos, todo_id)
+    if todo is not None:
+        todos.remove(todo)
+    return todo
