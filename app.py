@@ -1,5 +1,3 @@
-import json
-import os
 from threading import Lock
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -7,29 +5,11 @@ from flask import Flask, jsonify, request, send_from_directory
 from add import add_todo
 from delete import delete_todo
 from read import find_todos
-from update_todo import update_todo
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATA_FILE = os.path.join(BASE_DIR, "todos.json")
+from storage import load_todos, save_todos
+from update import update_todo
 
 app = Flask(__name__, static_folder="static")
-lock = Lock()
-
-
-def load_todos():
-    if not os.path.exists(DATA_FILE):
-        return []
-    with open(DATA_FILE, encoding="utf-8") as f:
-        return json.load(f)
-
-
-def save_todos(todos):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(todos, f, ensure_ascii=False, indent=2)
-
-
-def find_todo(todos, todo_id):
-    return next((t for t in todos if t["id"] == todo_id), None)
+lock = Lock()  # 여러 요청이 동시에 파일을 고치지 못하게 한다.
 
 
 @app.get("/")
@@ -38,7 +18,7 @@ def index():
 
 
 @app.get("/api/todos")
-def list_todos():
+def read_api():
     # 예: /api/todos?q=과제&status=active (둘 다 없으면 전체 목록)
     keyword = request.args.get("q", "")
     status = request.args.get("status", "all")
@@ -47,7 +27,7 @@ def list_todos():
 
 
 @app.post("/api/todos")
-def create_todo():
+def add_api():
     data = request.get_json(silent=True) or {}
     with lock:
         todos = load_todos()
@@ -64,15 +44,15 @@ def create_todo():
 
 
 @app.patch("/api/todos/<int:todo_id>")
-def update_todo_api(todo_id):
+def update_api(todo_id):
     data = request.get_json(silent=True) or {}
     completed = data.get("completed")
     with lock:
-        if find_todo(load_todos(), todo_id) is None:
-            return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
+        todos = load_todos()
         try:
-            # 수정·검사·저장은 update_todo.py가 처리한다. 보내지 않은 값은 그대로 둔다.
+            # 보내지 않은 값은 None이 되어 그대로 남는다.
             todo = update_todo(
+                todos,
                 todo_id,
                 title=data.get("title"),
                 description=data.get("description"),
@@ -81,14 +61,16 @@ def update_todo_api(todo_id):
             )
         except ValueError as error:
             return jsonify({"error": str(error)}), 400
+        if todo is None:
+            return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
+        save_todos(todos)
         return jsonify(todo)
 
 
 @app.delete("/api/todos/<int:todo_id>")
-def delete_todo_api(todo_id):
+def delete_api(todo_id):
     with lock:
         todos = load_todos()
-        # 삭제는 delete.py가 처리한다. 그 번호가 없으면 False를 돌려준다.
         if not delete_todo(todos, todo_id):
             return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
         save_todos(todos)
