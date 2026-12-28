@@ -12,6 +12,7 @@ const filterButtons = document.querySelectorAll(".filters button");
 let todos = [];
 let filter = "all";
 let renderCount = 0;
+let editingId = null; // 지금 수정 중인 할 일 번호
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -53,6 +54,12 @@ async function render() {
     checkbox.checked = todo.completed;
     checkbox.addEventListener("change", () => toggleTodo(todo));
 
+    if (todo.id === editingId) {
+      li.append(checkbox, buildEditForm(todo));
+      listEl.appendChild(li);
+      continue;
+    }
+
     const body = document.createElement("div");
     body.className = "body";
 
@@ -75,12 +82,20 @@ async function render() {
       body.appendChild(dl);
     }
 
+    const edit = document.createElement("button");
+    edit.className = "ghost";
+    edit.textContent = "수정";
+    edit.addEventListener("click", () => {
+      editingId = todo.id;
+      render();
+    });
+
     const del = document.createElement("button");
-    del.className = "delete";
+    del.className = "ghost delete";
     del.textContent = "삭제";
     del.addEventListener("click", () => deleteTodo(todo));
 
-    li.append(checkbox, body, del);
+    li.append(checkbox, body, edit, del);
     listEl.appendChild(li);
   }
 
@@ -89,6 +104,78 @@ async function render() {
     todos.length === 0 ? "할 일이 없습니다." : "조건에 맞는 할 일이 없습니다.";
   const remaining = todos.filter((t) => !t.completed).length;
   summaryEl.textContent = `남은 할 일 ${remaining}개 / 전체 ${todos.length}개`;
+}
+
+function buildEditForm(todo) {
+  const editForm = document.createElement("form");
+  editForm.className = "body edit-form";
+
+  const title = document.createElement("input");
+  title.type = "text";
+  title.value = todo.title;
+  title.maxLength = 100;
+
+  const desc = document.createElement("textarea");
+  desc.rows = 2;
+  desc.value = todo.description;
+  desc.placeholder = "내용 (선택)";
+
+  const deadline = document.createElement("input");
+  deadline.type = "date";
+  deadline.value = todo.deadline;
+
+  const error = document.createElement("p");
+  error.className = "error";
+  error.hidden = true;
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = "저장";
+
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "secondary";
+  cancel.textContent = "취소";
+  cancel.addEventListener("click", () => {
+    editingId = null;
+    render();
+  });
+
+  const row = document.createElement("div");
+  row.className = "row";
+  const buttons = document.createElement("div");
+  buttons.className = "buttons";
+  buttons.append(cancel, save);
+  row.append(deadline, buttons);
+
+  editForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await saveTodo(todo.id, {
+        title: title.value,
+        description: desc.value,
+        deadline: deadline.value,
+      });
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
+
+  editForm.append(title, desc, row, error);
+  setTimeout(() => title.focus());
+  return editForm;
+}
+
+// 수정은 서버의 update_todo.py(update_todo)가 처리한다.
+async function saveTodo(id, changes) {
+  const updated = await api(`/api/todos/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(changes),
+  });
+  todos = todos.map((t) => (t.id === updated.id ? updated : t));
+  editingId = null;
+  render();
 }
 
 async function loadTodos() {
@@ -104,6 +191,13 @@ async function toggleTodo(todo) {
   todos = todos.map((t) => (t.id === updated.id ? updated : t));
   render();
 }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && editingId !== null) {
+    editingId = null;
+    render();
+  }
+});
 
 async function deleteTodo(todo) {
   if (!confirm(`"${todo.title}"을(를) 삭제할까요?`)) return;

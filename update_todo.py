@@ -4,8 +4,8 @@
 {
     "id": 1,                   # 번호 (투두를 구분하는 값, 수정 불가)
     "title": "장보기",          # 제목 (필수)
-    "content": "우유, 계란",    # 내용 (비워도 됨)
-    "due_date": "2027-01-05",  # 마감일자 (YYYY-MM-DD, 없으면 "")
+    "description": "우유, 계란",  # 내용 (비워도 됨)
+    "deadline": "2027-01-05",     # 마감일자 (YYYY-MM-DD, 없으면 "")
     "completed": False         # 완료 여부
 }
 """
@@ -43,30 +43,30 @@ def check_title(title):
     return title
 
 
-def check_due_date(due_date):
-    due_date = due_date.strip()
-    if not due_date:
+def check_deadline(deadline):
+    deadline = deadline.strip()
+    if not deadline:
         return ""
     try:
         # 2027-1-5처럼 입력해도 2027-01-05로 맞춰 저장한다.
-        return datetime.strptime(due_date, "%Y-%m-%d").date().isoformat()
+        return datetime.strptime(deadline, "%Y-%m-%d").date().isoformat()
     except ValueError:
         raise ValueError(
             "마감일자를 YYYY-MM-DD 형식의 올바른 날짜로 입력해 주세요."
         ) from None
 
 
-def update_todo(todo_id, title=None, content=None, due_date=None, completed=None):
+def update_todo(todo_id, title=None, description=None, deadline=None, completed=None):
     """번호로 투두를 찾아 수정하고 저장한다. 바꿀 값만 전달하면 된다."""
     todos = load_todos()
     todo = find_todo(todos, todo_id)
 
     if title is not None:
         todo["title"] = check_title(title)
-    if content is not None:
-        todo["content"] = content.strip()
-    if due_date is not None:
-        todo["due_date"] = check_due_date(due_date)
+    if description is not None:
+        todo["description"] = description.strip()
+    if deadline is not None:
+        todo["deadline"] = check_deadline(deadline)
     if completed is not None:
         todo["completed"] = completed
 
@@ -114,8 +114,8 @@ def edit_todo_menu():
     update_todo(
         todo_id,
         title=ask("제목", todo["title"], check_title),
-        content=ask("내용", todo["content"], str, can_clear=True),
-        due_date=ask("마감일자", todo["due_date"], check_due_date, can_clear=True),
+        description=ask("내용", todo["description"], str, can_clear=True),
+        deadline=ask("마감일자", todo["deadline"], check_deadline, can_clear=True),
         completed=ask(
             "완료 여부(y/n)", "y" if todo["completed"] else "n", check_completed
         ),

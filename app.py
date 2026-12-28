@@ -6,6 +6,7 @@ from flask import Flask, jsonify, request, send_from_directory
 
 from add import add_todo
 from read import find_todos
+from update_todo import update_todo
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "todos.json")
@@ -62,23 +63,23 @@ def create_todo():
 
 
 @app.patch("/api/todos/<int:todo_id>")
-def update_todo(todo_id):
+def update_todo_api(todo_id):
     data = request.get_json(silent=True) or {}
+    completed = data.get("completed")
     with lock:
-        todos = load_todos()
-        todo = find_todo(todos, todo_id)
-        if todo is None:
+        if find_todo(load_todos(), todo_id) is None:
             return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
-        if "title" in data:
-            if not str(data["title"]).strip():
-                return jsonify({"error": "제목을 입력해주세요."}), 400
-            todo["title"] = str(data["title"]).strip()
-        for key in ("description", "deadline"):
-            if key in data:
-                todo[key] = data[key]
-        if "completed" in data:
-            todo["completed"] = bool(data["completed"])
-        save_todos(todos)
+        try:
+            # 수정·검사·저장은 update_todo.py가 처리한다. 보내지 않은 값은 그대로 둔다.
+            todo = update_todo(
+                todo_id,
+                title=data.get("title"),
+                description=data.get("description"),
+                deadline=data.get("deadline"),
+                completed=None if completed is None else bool(completed),
+            )
+        except ValueError as error:
+            return jsonify({"error": str(error)}), 400
         return jsonify(todo)
 
 
