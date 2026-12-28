@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>투두리스트</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>투두리스트</h1>
+      <p class="summary" id="summary"></p>
+    </header>
+
+    <form id="todo-form" class="card">
+      <input id="title" type="text" placeholder="할 일 제목" maxlength="100" />
+      <textarea id="description" placeholder="내용 (선택)" rows="2"></textarea>
+      <div class="row">
+        <label>마감일 <input id="deadline" type="date" /></label>
+        <button type="submit">추가</button>
+      </div>
+      <p id="error" class="error" hidden></p>
+    </form>
+
+    <nav class="filters">
+      <button data-filter="all" class="active">전체</button>
+      <button data-filter="active">진행 중</button>
+      <button data-filter="completed">완료</button>
+    </nav>
+
+    <ul id="todo-list"></ul>
+    <p id="empty" class="empty" hidden>할 일이 없습니다.</p>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
