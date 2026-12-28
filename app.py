@@ -37,17 +37,11 @@ def index():
 
 @app.get("/api/todos")
 def list_todos():
+    # 예: /api/todos?q=과제&status=active (둘 다 없으면 전체 목록)
     keyword = request.args.get("q", "")
     status = request.args.get("status", "all")
-    if status not in ("all", "active", "done"):
-        status = "all"
     with lock:
-        todos = load_todos()
-    return jsonify({
-        "todos": find_todos(todos, keyword, status),
-        "total": len(todos),
-        "remaining": sum(1 for t in todos if not t["completed"]),
-    })
+        return jsonify(find_todos(load_todos(), keyword, status))
 
 
 @app.post("/api/todos")
