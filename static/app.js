@@ -6,10 +6,12 @@ const errorEl = document.getElementById("error");
 const listEl = document.getElementById("todo-list");
 const emptyEl = document.getElementById("empty");
 const summaryEl = document.getElementById("summary");
+const searchInput = document.getElementById("search");
 const filterButtons = document.querySelectorAll(".filters button");
 
 let todos = [];
 let filter = "all";
+let renderCount = 0;
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -34,10 +36,12 @@ function isOverdue(todo) {
   return todo.deadline < today;
 }
 
-function render() {
-  const visible = todos.filter((t) =>
-    filter === "active" ? !t.completed : filter === "completed" ? t.completed : true
-  );
+// 검색과 필터는 서버의 read.py(find_todos)가 처리하고, 여기서는 결과만 그린다.
+async function render() {
+  const current = ++renderCount;
+  const params = new URLSearchParams({ q: searchInput.value, status: filter });
+  const visible = await api(`/api/todos?${params}`);
+  if (current !== renderCount) return; // 더 최근 검색이 있으면 늦게 온 결과는 버린다.
 
   listEl.innerHTML = "";
   for (const todo of visible) {
@@ -81,6 +85,8 @@ function render() {
   }
 
   emptyEl.hidden = visible.length > 0;
+  emptyEl.textContent =
+    todos.length === 0 ? "할 일이 없습니다." : "조건에 맞는 할 일이 없습니다.";
   const remaining = todos.filter((t) => !t.completed).length;
   summaryEl.textContent = `남은 할 일 ${remaining}개 / 전체 ${todos.length}개`;
 }
@@ -126,6 +132,8 @@ form.addEventListener("submit", async (e) => {
     showError(err.message);
   }
 });
+
+searchInput.addEventListener("input", render);
 
 filterButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
