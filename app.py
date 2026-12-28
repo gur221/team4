@@ -6,6 +6,7 @@ from add import add_todo
 from delete import delete_todo
 from read import find_todos
 from storage import load_todos, save_todos
+from todo_utils import TodoError
 from update import update_todo
 
 app = Flask(__name__, static_folder="static")
@@ -31,6 +32,27 @@ def index():
     return send_from_directory(app.static_folder, "index.html")
 
 
+NOT_FOUND = "할 일을 찾을 수 없습니다."
+
+# 기능 함수 약속(todo_utils.py 참고): 입력이 잘못되면 TodoError, 대상이 없으면 None.
+
+
+@app.errorhandler(TodoError)
+def bad_input(error):
+    return jsonify({"error": str(error)}), 400
+
+
+def read_body():
+    """요청 본문을 읽고 값의 종류를 검사한다. 틀리면 TodoError."""
+    data = request.get_json(silent=True)
+    if data is None:
+        data = {}
+    error = check_types(data)
+    if error:
+        raise TodoError(error)
+    return data
+
+
 @app.get("/api/todos")
 def read_api():
     # 예: /api/todos?q=과제&status=active (둘 다 없으면 전체 목록)
@@ -42,61 +64,47 @@ def read_api():
 
 @app.post("/api/todos")
 def add_api():
-    data = request.get_json(silent=True) or {}
-    error = check_types(data)
-    if error:
-        return jsonify({"error": error}), 400
+    data = read_body()
     with lock:
         todos = load_todos()
-        try:
-            ok = add_todo(
-                todos,
-                data.get("title") or "",
-                data.get("description") or "",
-                data.get("deadline") or "",
-            )
-        except ValueError as error:
-            return jsonify({"error": str(error)}), 400
-        if not ok:
-            return jsonify({"error": "제목을 입력해주세요."}), 400
+        todo = add_todo(
+            todos,
+            data.get("title") or "",
+            data.get("description") or "",
+            data.get("deadline") or "",
+        )
         save_todos(todos)
-        return jsonify(todos[-1]), 201
+    return jsonify(todo), 201
 
 
 @app.patch("/api/todos/<int:todo_id>")
 def update_api(todo_id):
-    data = request.get_json(silent=True) or {}
-    error = check_types(data)
-    if error:
-        return jsonify({"error": error}), 400
+    data = read_body()
     with lock:
         todos = load_todos()
-        try:
-            # 보내지 않은 값은 None이 되어 그대로 남는다.
-            todo = update_todo(
-                todos,
-                todo_id,
-                title=data.get("title"),
-                description=data.get("description"),
-                deadline=data.get("deadline"),
-                completed=data.get("completed"),
-            )
-        except ValueError as error:
-            return jsonify({"error": str(error)}), 400
+        # 보내지 않은 값은 None이 되어 그대로 남는다.
+        todo = update_todo(
+            todos,
+            todo_id,
+            title=data.get("title"),
+            description=data.get("description"),
+            deadline=data.get("deadline"),
+            completed=data.get("completed"),
+        )
         if todo is None:
-            return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
+            return jsonify({"error": NOT_FOUND}), 404
         save_todos(todos)
-        return jsonify(todo)
+    return jsonify(todo)
 
 
 @app.delete("/api/todos/<int:todo_id>")
 def delete_api(todo_id):
     with lock:
         todos = load_todos()
-        if not delete_todo(todos, todo_id):
-            return jsonify({"error": "할 일을 찾을 수 없습니다."}), 404
+        if delete_todo(todos, todo_id) is None:
+            return jsonify({"error": NOT_FOUND}), 404
         save_todos(todos)
-        return "", 204
+    return "", 204
 
 
 if __name__ == "__main__":
