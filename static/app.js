@@ -7,9 +7,12 @@ const listEl = document.getElementById("todo-list");
 const emptyEl = document.getElementById("empty");
 const summaryEl = document.getElementById("summary");
 const filterButtons = document.querySelectorAll(".filters button");
+const searchInput = document.getElementById("search");
 
 let todos = [];
 let filter = "all";
+let keyword = "";
+let searchTimer = null;
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -34,13 +37,9 @@ function isOverdue(todo) {
   return todo.deadline < today;
 }
 
-function render() {
-  const visible = todos.filter((t) =>
-    filter === "active" ? !t.completed : filter === "completed" ? t.completed : true
-  );
-
+function render(counts) {
   listEl.innerHTML = "";
-  for (const todo of visible) {
+  for (const todo of todos) {
     const li = document.createElement("li");
     li.className = "todo" + (todo.completed ? " done" : "");
 
@@ -80,36 +79,39 @@ function render() {
     listEl.appendChild(li);
   }
 
-  emptyEl.hidden = visible.length > 0;
-  const remaining = todos.filter((t) => !t.completed).length;
-  summaryEl.textContent = `남은 할 일 ${remaining}개 / 전체 ${todos.length}개`;
+  emptyEl.textContent = keyword.trim() || filter !== "all"
+    ? "조건에 맞는 할 일이 없습니다."
+    : "할 일이 없습니다.";
+  emptyEl.hidden = todos.length > 0;
+  summaryEl.textContent = `남은 할 일 ${counts.remaining}개 / 전체 ${counts.total}개`;
 }
 
+// 검색과 필터는 서버의 read.py(find_todos)가 처리한다.
 async function loadTodos() {
-  todos = await api("/api/todos");
-  render();
+  const params = new URLSearchParams({ q: keyword, status: filter });
+  const data = await api(`/api/todos?${params}`);
+  todos = data.todos;
+  render(data);
 }
 
 async function toggleTodo(todo) {
-  const updated = await api(`/api/todos/${todo.id}`, {
+  await api(`/api/todos/${todo.id}`, {
     method: "PATCH",
     body: JSON.stringify({ completed: !todo.completed }),
   });
-  todos = todos.map((t) => (t.id === updated.id ? updated : t));
-  render();
+  await loadTodos();
 }
 
 async function deleteTodo(todo) {
   if (!confirm(`"${todo.title}"을(를) 삭제할까요?`)) return;
   await api(`/api/todos/${todo.id}`, { method: "DELETE" });
-  todos = todos.filter((t) => t.id !== todo.id);
-  render();
+  await loadTodos();
 }
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    const todo = await api("/api/todos", {
+    await api("/api/todos", {
       method: "POST",
       body: JSON.stringify({
         title: titleInput.value,
@@ -117,10 +119,9 @@ form.addEventListener("submit", async (e) => {
         deadline: deadlineInput.value,
       }),
     });
-    todos.push(todo);
     form.reset();
     showError("");
-    render();
+    await loadTodos();
     titleInput.focus();
   } catch (err) {
     showError(err.message);
@@ -131,8 +132,16 @@ filterButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
     filter = btn.dataset.filter;
     filterButtons.forEach((b) => b.classList.toggle("active", b === btn));
-    render();
+    loadTodos();
   })
 );
+
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    keyword = searchInput.value;
+    loadTodos();
+  }, 200);
+});
 
 loadTodos();

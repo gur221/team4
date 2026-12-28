@@ -48,7 +48,15 @@ button:hover { filter: brightness(0.95); }
 
 .error { color: #cf222e; margin: 0; font-size: 14px; }
 
-.filters { display: flex; gap: 8px; margin: 20px 0 12px; }
+.toolbar { display: flex; flex-direction: column; gap: 10px; margin: 20px 0 12px; }
+input[type="search"] {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  width: 100%;
+}
+.filters { display: flex; gap: 8px; }
 .filters button { background: #e7e9ec; color: #1f2328; padding: 6px 14px; }
 .filters button.active { background: #1f2328; color: #fff; }
 

@@ -23,11 +23,14 @@
       <p id="error" class="error" hidden></p>
     </form>
 
-    <nav class="filters">
-      <button data-filter="all" class="active">전체</button>
-      <button data-filter="active">진행 중</button>
-      <button data-filter="completed">완료</button>
-    </nav>
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="제목·내용 검색 (띄어쓰기로 여러 단어)" />
+      <nav class="filters">
+        <button data-filter="all" class="active">전체</button>
+        <button data-filter="active">진행 중</button>
+        <button data-filter="done">완료</button>
+      </nav>
+    </div>
 
     <ul id="todo-list"></ul>
     <p id="empty" class="empty" hidden>할 일이 없습니다.</p>

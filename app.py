@@ -5,6 +5,7 @@ from threading import Lock
 from flask import Flask, jsonify, request, send_from_directory
 
 from add import add_todo
+from read import find_todos
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "todos.json")
@@ -36,8 +37,17 @@ def index():
 
 @app.get("/api/todos")
 def list_todos():
+    keyword = request.args.get("q", "")
+    status = request.args.get("status", "all")
+    if status not in ("all", "active", "done"):
+        status = "all"
     with lock:
-        return jsonify(load_todos())
+        todos = load_todos()
+    return jsonify({
+        "todos": find_todos(todos, keyword, status),
+        "total": len(todos),
+        "remaining": sum(1 for t in todos if not t["completed"]),
+    })
 
 
 @app.post("/api/todos")
